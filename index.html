@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator wyników biegowych, VO₂max i sztywności nogi</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e3f2fd, #f4f7ff);
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 520px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #007bff;
+      margin-bottom: 5px;
+    }
+    p.description {
+      text-align: center;
+      color: #555;
+      font-size: 15px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+      color: #333;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 15px;
+      transition: border 0.2s ease;
+    }
+    input:focus {
+      border-color: #007bff;
+      outline: none;
+    }
+    button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 25px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 17px;
+      font-weight: 600;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #results {
+      margin-top: 25px;
+      background: #eef5ff;
+      padding: 18px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 15px;
+      color: #333;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 13px;
+      color: #666;
+    }
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      .container { padding: 20px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kalkulator wyników biegowych</h1>
+    <p class="description">Wprowadź swoje dane, aby poznać prognozowany czas, VO₂max i sztywność nogi podporowej.</p>
+
+    <label for="D1">Dystans bazowy (km):</label>
+    <input type="number" id="D1" step="0.1" value="5">
+    
+    <label for="T1">Czas bazowy (minuty):</label>
+    <input type="number" id="T1" step="0.1" value="20">
+    
+    <label for="D2">Dystans docelowy (km):</label>
+    <input type="number" id="D2" step="0.1" value="10">
+    
+    <button onclick="calculate()">Oblicz</button>
+    
+    <div id="results"></div>
+  </div>
+
+  <footer>
+    Projekt stworzony przez autora kalkulatora biegowego • © 2025
+  </footer>
+
+  <script>
+    function formatTime(minutes) {
+      let totalSec = Math.round(minutes * 60);
+      let m = Math.floor(totalSec / 60);
+      let s = totalSec % 60;
+      return m + " min " + (s < 10 ? "0" + s : s) + " sek";
+    }
+
+    function calculateRiegel(T1, D1, D2) {
+      return T1 * Math.pow(D2 / D1, 1.06);
+    }
+
+    function calculateHorwilla(T1, D1, D2) {
+      let pace400 = (T1 * 60) / (D1 * 2.5);
+      let slowdown = 4 * Math.log2(D2 / D1);
+      let newPace400 = pace400 + slowdown;
+      let totalTimeSec = (D2 * 2.5) * newPace400;
+      return totalTimeSec / 60;
+    }
+
+    function calculateVO2max(T1, D1) {
+      let speed_mps = (D1 * 1000) / (T1 * 60);
+      return (12 * speed_mps + 3.5).toFixed(2);
+    }
+
+    function calculateLegStiffness(T1, D1) {
+      let speed_mps = (D1 * 1000) / (T1 * 60);
+      let k_leg = 30 + 3.5 * (speed_mps - 4);
+      return k_leg.toFixed(2);
+    }
+
+    function calculate() {
+      let D1 = parseFloat(document.getElementById("D1").value);
+      let T1 = parseFloat(document.getElementById("T1").value);
+      let D2 = parseFloat(document.getElementById("D2").value);
+
+      if (D1 <= 0 || T1 <= 0 || D2 <= 0) {
+        alert("Wszystkie wartości muszą być większe od zera.");
+        return;
+      }
+
+      let T2_Riegel = calculateRiegel(T1, D1, D2);
+      let T2_Horwilla = calculateHorwilla(T1, D1, D2);
+      let T2_Avg = (T2_Riegel + T2_Horwilla) / 2;
+      let VO2max = calculateVO2max(T1, D1);
+      let legStiffness = calculateLegStiffness(T1, D1);
+
+      document.getElementById("results").innerHTML = `
+        <h2>Wyniki prognoz</h2>
+        <p><strong>Formuła Riegela:</strong> ${formatTime(T2_Riegel)}</p>
+        <p><strong>Zasada Horwilla:</strong> ${formatTime(T2_Horwilla)}</p>
+        <p><strong>Średnia prognoza:</strong> ${formatTime(T2_Avg)}</p>
+        <h2>VO₂max</h2>
+        <p><strong>Szacowane VO₂max:</strong> ${VO2max} ml/kg/min</p>
+        <h2>Sztywność nogi podporowej</h2>
+        <p><strong>k_leg:</strong> ${legStiffness} kN/m</p>
+      `;
+    }
+  </script>
+</body>
+</html>
